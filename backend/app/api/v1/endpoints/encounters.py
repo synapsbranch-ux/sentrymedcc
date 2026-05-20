@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Query, Path, HTTPException
-from sqlmodel import Session
+from sqlmodel import Session, select
 from uuid import UUID
 from datetime import datetime
 from typing import List, Optional
@@ -7,6 +7,7 @@ from starlette.requests import Request
 
 from app.api.deps import get_db, get_current_user
 from app.core.middleware import PermissionGuard
+from app.models.ref import RefICD10
 from app.models.user import SysUser
 from app.schemas.clinical import EncounterCreate, EncounterRead, VitalSignCreate, DiagnosisCreate, EncounterUpdateSOAP, EncounterUpdate
 from app.services.clinical_service import ClinicalService
@@ -105,18 +106,17 @@ def sign_encounter(
 def search_icd10(
     request: Request,
     q: Optional[str] = None,
+    limit: int = 20,
+    db: Session = Depends(get_db),
     current_user: SysUser = Depends(PermissionGuard(required_permissions=["encounters:view"]))
 ):
-    # Static mock implementation as requested
-    return [
-        {"code": "J45.909", "description": "Unspecified asthma, uncomplicated"},
-        {"code": "I10", "description": "Essential (primary) hypertension"},
-        {"code": "E11.9", "description": "Type 2 diabetes mellitus without complications"},
-        {"code": "J06.9", "description": "Acute upper respiratory infection, unspecified"},
-        {"code": "M54.5", "description": "Low back pain"},
-        {"code": "R05", "description": "Cough"},
-        {"code": "B34.9", "description": "Viral infection, unspecified"},
-        {"code": "K21.9", "description": "Gastro-esophageal reflux disease without esophagitis"},
-        {"code": "F41.9", "description": "Anxiety disorder, unspecified"},
-        {"code": "G44.209", "description": "Tension-type headache, unspecified, not intractable"}
-    ]
+    statement = select(RefICD10)
+    if q:
+        pattern = f"%{q.strip()}%"
+        statement = statement.where(
+            (RefICD10.code.ilike(pattern)) | (RefICD10.description.ilike(pattern))
+        )
+
+    statement = statement.order_by(RefICD10.code).limit(limit)
+    results = db.exec(statement).all()
+    return [{"code": item.code, "description": item.description} for item in results]

@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom"
 import {
   LayoutDashboardIcon,
   UsersIcon,
+  SettingsIcon,
 } from "lucide-react"
 
 import { NavSecondary } from "@/components/nav-secondary"
@@ -43,6 +44,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         title: "Staff Management",
         url: `/${slug}/admin/staff`,
         icon: UsersIcon,
+      },
+      {
+        title: "Paramètres",
+        url: `/${slug}/admin/settings`,
+        icon: SettingsIcon,
       },
     ],
     navSecondary: [], // Removed placeholders

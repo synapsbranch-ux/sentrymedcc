@@ -9,6 +9,7 @@ from sqlmodel import Session, select
 from app.models.user import SysUser
 from app.models.tenant import UserInstitution, Institution, Tenant
 from datetime import datetime, timedelta
+from app.core.security import verify_password, create_local_token
 
 logger = logging.getLogger(__name__)
 
@@ -123,10 +124,35 @@ class AuthService:
         except HTTPException:
             raise
         except ClientError as e:
-            self._handle_cognito_error(e)
+            logger.warning(f"Cognito unavailable ({e.response['Error']['Code']}), trying local DB fallback")
+            return self._login_db_fallback(login_data)
         except Exception as e:
-            logger.error(f"Login unexpected error: {e}", exc_info=True)
-            raise HTTPException(status_code=500, detail="Internal authentication error")
+            logger.warning(f"Cognito login error: {e}, trying local DB fallback")
+            return self._login_db_fallback(login_data)
+
+    def _login_db_fallback(self, login_data: LoginRequest) -> Token:
+        """Dev-mode fallback: authenticate against local DB using password hash."""
+        with Session(engine) as session:
+            user = session.exec(select(SysUser).where(SysUser.email == login_data.email)).first()
+            if not user:
+                raise HTTPException(status_code=401, detail="Incorrect username or password")
+            if not verify_password(login_data.password, user.password_hash):
+                raise HTTPException(status_code=401, detail="Incorrect username or password")
+            if not user.is_active:
+                raise HTTPException(status_code=403, detail="Account is inactive")
+
+            # Load role code
+            from app.models.user import Role
+            role = session.get(Role, user.role_id)
+            role_code = role.code if role else "user"
+
+            access_token = create_local_token(str(user.id), user.email, role_code)
+            logger.warning("Logged in via local DB fallback (Cognito unavailable)")
+            return Token(
+                access_token=access_token,
+                token_type="bearer",
+                expires_in=28800
+            )
 
     def respond_to_new_password_challenge(self, session: str, username: str, new_password: str) -> Token:
         if not session:

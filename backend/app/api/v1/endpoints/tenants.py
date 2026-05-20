@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Body, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Body, UploadFile, File, Request
 from typing import List
 from uuid import UUID
 from sqlmodel import Session
@@ -10,6 +10,30 @@ from app.services.tenant_service import tenant_service
 from app.models.user import SysUser
 
 router = APIRouter()
+
+@router.get("/me", response_model=TenantRead)
+def get_my_tenant(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: SysUser = Depends(PermissionGuard(required_permissions=["tenants:settings:read"]))
+):
+    """Get the current user's tenant details."""
+    tenant_id = request.state.tenant_id
+    return tenant_service.get_tenant_by_id(db, tenant_id)
+
+@router.put("/me/settings", response_model=TenantRead)
+def update_my_tenant_settings(
+    request: Request,
+    tenant_in: TenantUpdate,
+    db: Session = Depends(get_db),
+    current_user: SysUser = Depends(PermissionGuard(required_permissions=["tenants:settings:update"]))
+):
+    """Update current tenant branding and module settings. Tenant admins only."""
+    tenant_id = request.state.tenant_id
+    # Only allow settings updates (no status/slug/subscription changes by tenant admin)
+    safe_update = TenantUpdate(settings=tenant_in.settings)
+    return tenant_service.update_tenant(db, tenant_id, safe_update)
+
 
 @router.get("/", response_model=List[TenantRead])
 def list_tenants(

@@ -5,7 +5,10 @@ from sqlmodel import Session, select, or_, and_
 from fastapi import HTTPException
 
 from app.models.appointment import Appointment, AppointmentStatus
+from app.models.patient import Patient
+from app.models.user import SysUser
 from app.schemas.appointment import AppointmentCreate, AppointmentUpdate
+from app.services.email_service import email_service
 
 class AppointmentService:
     def __init__(self, session: Session):
@@ -67,6 +70,16 @@ class AppointmentService:
         self.session.add(appt)
         self.session.commit()
         self.session.refresh(appt)
+
+        patient = self.session.get(Patient, data.patient_id)
+        if patient and patient.email:
+            email_service.send_appointment_confirmation(
+                patient.email,
+                patient_name=f"{patient.first_name} {patient.last_name}".strip(),
+                appointment_at=appt.start_time.strftime("%Y-%m-%d %H:%M"),
+                appointment_type=appt.type or "Consultation",
+            )
+
         return appt
 
     def check_in(self, tenant_id: UUID, appointment_id: UUID) -> Appointment:
@@ -83,6 +96,16 @@ class AppointmentService:
         self.session.add(appt)
         self.session.commit()
         self.session.refresh(appt)
+
+        patient = self.session.get(Patient, appt.patient_id)
+        provider = self.session.get(SysUser, appt.provider_id)
+        if provider and provider.email:
+            email_service.send_patient_waiting(
+                provider.email,
+                patient_name=(f"{patient.first_name} {patient.last_name}".strip() if patient else "Patient"),
+                checked_in_at=datetime.utcnow().strftime("%Y-%m-%d %H:%M"),
+            )
+
         return appt
 
     def list_appointments(self, tenant_id: UUID, start: datetime, end: datetime, staff_id: Optional[UUID] = None) -> List[Appointment]:

@@ -1,4 +1,6 @@
 from sqlmodel import SQLModel, Field
+from sqlalchemy import Column
+from sqlalchemy.dialects.postgresql import JSONB
 from uuid import UUID
 from datetime import datetime
 from typing import Optional, Any
@@ -22,5 +24,5 @@ class TicketMessage(SQLModel, table=True):
     ticket_id: UUID = Field(foreign_key="support_tickets.id")
     sender_id: UUID = Field(foreign_key="sys_users.id")
     message: str
-    attachments: Optional[Any] = Field(default=None, sa_type="JSONB")
+    attachments: Optional[Any] = Field(default=None, sa_column=Column(JSONB, nullable=True))
     created_at: datetime = Field(default_factory=datetime.utcnow)

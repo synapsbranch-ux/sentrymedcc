@@ -5,6 +5,7 @@ from app.models.user import SysUser, Role
 from app.models.tenant import UserInstitution, Institution
 from app.schemas.user import UserCreate, UserUpdate, UserPermissionsUpdate
 from app.services.auth_srv import auth_service
+from app.services.email_service import email_service
 from app.core.security import get_password_hash
 from typing import List, Optional
 from sqlalchemy.orm import selectinload
@@ -72,6 +73,7 @@ class UserService:
         session.refresh(db_user)
         
         # 6. Real Cognito Integration
+        auth_synced = True
         try:
             # We use the provided password as "temporary" so they can login immediately
             # Or we could auto-generate one. 
@@ -94,8 +96,16 @@ class UserService:
             # But the user said "ZERO PLACEHOLDER", so let's allow exception to bubble or meaningful error?
             # If we bubble, DB remains. Let's just create it.
             # If user already exists in Cognito (e.g. seeded), we catch inside admin_create_user and continue.
-            pass
+            auth_synced = False
         
+        if auth_synced:
+            email_service.send_invite_staff(
+                user_data.email,
+                full_name=f"{user_data.first_name} {user_data.last_name}".strip(),
+                role_code=user_data.role_code,
+                temporary_password=user_data.password,
+            )
+
         return db_user
 
     def update_user(self, session: Session, actor_tenant_id: UUID, target_user_id: UUID, updates: UserUpdate) -> SysUser:

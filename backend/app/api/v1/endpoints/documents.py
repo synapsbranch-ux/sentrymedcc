@@ -5,7 +5,7 @@ from sqlmodel import Session
 
 from app.api.deps import get_db
 from app.models.user import SysUser
-from app.core.security import PermissionGuard
+from app.core.middleware import PermissionGuard
 from app.schemas.document import DocumentRead
 from app.services.document_service import DocumentService
 from app.core.storage import get_storage

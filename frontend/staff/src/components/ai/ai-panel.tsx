@@ -12,9 +12,10 @@ import { ChatContainerRoot, ChatContainerContent, ChatContainerScrollAnchor } fr
 import { Message, MessageAvatar, MessageContent } from "@/components/ui/message";
 import { PromptInput, PromptInputTextarea, PromptInputActions, PromptInputAction } from "@/components/ui/prompt-input";
 import { PromptSuggestion } from "@/components/ui/prompt-suggestion";
-// Initial state is empty, which triggers the 'empty state' view
-
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { toast } from "sonner";
+import api from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface AIMessage {
     role: "user" | "assistant";
@@ -57,29 +58,46 @@ export function AIPanel({ isOpen = true, onClose }: AIPanelProps) {
     const [messages, setMessages] = useState<AIMessage[]>([]);
     const [inputValue, setInputValue] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-    const role = "doctor"; // This would come from context in real app
-    const suggestions = roleSuggestions[role] || roleSuggestions.default;
+    const { user } = useAuth();
+    const roleKey = user?.role?.code?.toLowerCase() || "default";
+    const suggestions = roleSuggestions[roleKey] || roleSuggestions.default;
 
-    // Load a random session for demo
-    // Load session logic removed to prevent mock dependency
-
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         if (!inputValue.trim() || isLoading) return;
 
         const userMessage: AIMessage = { role: "user", content: inputValue };
-        setMessages(prev => [...prev, userMessage]);
+        const updatedMessages = [...messages, userMessage];
+        setMessages(updatedMessages);
         setInputValue("");
         setIsLoading(true);
 
-        // Simulate AI response
-        setTimeout(() => {
+        try {
+            const history = messages.map((m) => ({
+                role: m.role === "assistant" ? "model" : "user",
+                content: m.content,
+            }));
+
+            const response = await api.post("/agent/chat", {
+                message: inputValue,
+                history,
+            });
+
             const aiResponse: AIMessage = {
                 role: "assistant",
-                content: `Je comprends votre demande: "${inputValue}"\n\nJe recherche les informations pertinentes dans le système...`
+                content: response.data.response,
             };
-            setMessages(prev => [...prev, aiResponse]);
+            setMessages([...updatedMessages, aiResponse]);
+        } catch (err: any) {
+            const errMsg = err?.response?.data?.detail || "L'assistant est temporairement indisponible.";
+            toast.error(errMsg);
+            const errorResponse: AIMessage = {
+                role: "assistant",
+                content: `⚠️ Erreur: ${errMsg}`,
+            };
+            setMessages([...updatedMessages, errorResponse]);
+        } finally {
             setIsLoading(false);
-        }, 1500);
+        }
     };
 
     const handleSuggestionClick = (suggestion: string) => {

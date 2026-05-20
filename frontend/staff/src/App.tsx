@@ -12,6 +12,8 @@ import EncounterDetailPage from '@/pages/EncounterDetailPage';
 import LaboratoryPage from '@/pages/LaboratoryPage';
 import PharmacyPage from '@/pages/PharmacyPage';
 import BillingPage from '@/pages/BillingPage';
+import PrescriptionsPage from '@/pages/PrescriptionsPage';
+import AIAssistantPage from '@/pages/AIAssistantPage';
 import { Toaster } from '@/components/ui/sonner';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -62,6 +64,8 @@ function App() {
                     <Route path="/lab" element={<LaboratoryPage />} />
                     <Route path="/pharmacy" element={<PharmacyPage />} />
                     <Route path="/billing" element={<BillingPage />} />
+                    <Route path="/prescriptions" element={<PrescriptionsPage />} />
+                    <Route path="/ai" element={<AIAssistantPage />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>
                 </ProtectedRoute>

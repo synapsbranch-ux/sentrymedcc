@@ -22,15 +22,15 @@
         - [x] Challenge Handling (Force Change Password)
         - [x] Enhanced Security (Issuer Check)
         - [x] Robust Exception Handling & Logging (Fixed 500 Error catch)
-    - [ ] Module 2: User Management (Create Users, Assign Roles) <!-- id: 48 -->
-    - [ ] Module 3: Tenants (SaaS Admin Stats & Control) <!-- id: 49 -->
-    - [ ] Module 4: Patients (History, Allergies, Docs) <!-- id: 50 -->
-    - [ ] Module 5: Appointments (Scheduler, Check-in) <!-- id: 51 -->
-    - [ ] Module 6: Encounters (Vitals, Notes, Diagnoses) <!-- id: 52 -->
-    - [ ] Module 7: Prescriptions (PDF, Drug Ref) <!-- id: 53 -->
-    - [ ] Module 8 & 11: Inventory & Pharmacy (Stock, POS) <!-- id: 54 -->
-    - [ ] Module 9: Billing (Invoices, Payments, Claims) <!-- id: 55 -->
-    - [ ] Module 10: Lab (Orders, Results) <!-- id: 56 -->
-    - [ ] AI Agent: Tool-calling implementation <!-- id: 57 -->
+    - [x] Module 2: User Management (Create Users, Assign Roles) <!-- id: 48 -->
+    - [x] Module 3: Tenants (SaaS Admin Stats & Control) <!-- id: 49 -->
+    - [x] Module 4: Patients (History, Allergies, Docs) <!-- id: 50 -->
+    - [x] Module 5: Appointments (Scheduler, Check-in) <!-- id: 51 -->
+    - [x] Module 6: Encounters (Vitals, Notes, Diagnoses) <!-- id: 52 -->
+    - [x] Module 7: Prescriptions (PDF, Drug Ref) <!-- id: 53 -->
+    - [x] Module 8 & 11: Inventory & Pharmacy (Stock, POS) <!-- id: 54 -->
+    - [x] Module 9: Billing (Invoices, Payments, Claims) <!-- id: 55 -->
+    - [x] Module 10: Lab (Orders, Results) <!-- id: 56 -->
+    - [x] AI Agent: Tool-calling implementation (Gemini function calling) <!-- id: 57 -->
 
 

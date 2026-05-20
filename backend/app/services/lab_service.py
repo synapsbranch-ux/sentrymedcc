@@ -23,6 +23,7 @@ from app.models.tenant import Tenant
 from app.services.document_service import DocumentService
 from app.models.document import DocumentType
 from app.core.storage import get_storage
+from app.services.email_service import email_service
 
 class LabService:
     def __init__(self, session: Session):
@@ -163,9 +164,9 @@ class LabService:
             result = LabResult(
                 tenant_id=tenant_id,
                 order_test_id=order_test_id,
-                status="final", # Auto-verify or prelim? Requirement doesn't specify workflow depth. assume final.
-                validated_by_id=user_id,
-                validated_at=datetime.utcnow(),
+                status="preliminary",
+                validated_by_id=None,
+                validated_at=None,
                 notes=data.notes
             )
             self.session.add(result)
@@ -176,8 +177,13 @@ class LabService:
             for v in result.values:
                 self.session.delete(v)
             result.values = []
+            result.status = "preliminary"
+            result.validated_by_id = None
+            result.validated_at = None
+            result.notes = data.notes
             
         # Process Values
+        computed_flags: List[str] = []
         for item in data.values:
             param = self.session.get(RefLabParameter, item.parameter_id)
             if not param: continue
@@ -208,11 +214,26 @@ class LabService:
                 flag=flag
             )
             self.session.add(rv)
+            computed_flags.append(str(flag))
+
+        if computed_flags and all(flag == ResultFlag.NORMAL for flag in computed_flags):
+            result.status = "final"
+            result.validated_by_id = user_id
+            result.validated_at = datetime.utcnow()
             
         ot.status = "completed"
+        self.session.add(result)
         self.session.add(ot)
         self.session.commit()
         self.session.refresh(result)
+
+        if result.status == "final" and patient.email:
+            email_service.send_lab_results_ready(
+                patient.email,
+                patient_name=f"{patient.first_name} {patient.last_name}".strip(),
+                order_number=order.order_number,
+            )
+
         return result
 
     def seed_lab_references(self):
@@ -307,6 +328,15 @@ class LabService:
         self.session.add(ot.result)
         self.session.commit()
         self.session.refresh(ot.result)
+
+        patient = self.session.get(Patient, order.patient_id)
+        if patient and patient.email:
+            email_service.send_lab_results_ready(
+                patient.email,
+                patient_name=f"{patient.first_name} {patient.last_name}".strip(),
+                order_number=order.order_number,
+            )
+
         return ot.result
 
     def create_manual_result(

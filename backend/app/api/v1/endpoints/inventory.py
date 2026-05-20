@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Body
 from sqlmodel import Session
 from uuid import UUID
-from typing import List
+from typing import List, Optional
 from starlette.requests import Request
 
 from app.api.deps import get_db, get_current_user

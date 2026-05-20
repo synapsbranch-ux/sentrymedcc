@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import LoginPage from "@/pages/LoginPage"
 import DashboardPage from "@/pages/DashboardPage"
 import StaffPage from "@/pages/StaffPage"
+import SettingsPage from "@/pages/SettingsPage"
 import { Toaster } from "@/components/ui/sonner"
 import { TenantProvider } from "@/contexts/tenant-context"
 import { AuthProvider } from "@/contexts/auth-context"
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="/:slug/admin" element={<ProtectedRoute />}>
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="staff" element={<StaffPage />} />
+              <Route path="settings" element={<SettingsPage />} />
             </Route>
 
             {/* Fallback */}

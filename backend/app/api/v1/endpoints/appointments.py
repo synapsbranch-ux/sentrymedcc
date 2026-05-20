@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query, Path, HTTPException
 from sqlmodel import Session
 from uuid import UUID
-from datetime import datetime, date
+from datetime import datetime, timedelta
 from typing import List, Optional
 from starlette.requests import Request
 
@@ -43,6 +43,27 @@ def create_appointment(
 ):
     service = AppointmentService(db)
     return service.create_appointment(request.state.tenant_id, data)
+
+
+@router.get("/my", response_model=List[AppointmentRead])
+def list_my_appointments(
+    request: Request,
+    start_date: Optional[datetime] = None,
+    end_date: Optional[datetime] = None,
+    db: Session = Depends(get_db),
+    current_user: SysUser = Depends(PermissionGuard(required_permissions=["appointments:list"]))
+):
+    now = datetime.utcnow()
+    effective_start = start_date or now.replace(hour=0, minute=0, second=0, microsecond=0)
+    effective_end = end_date or (effective_start + timedelta(days=1))
+
+    service = AppointmentService(db)
+    return service.list_appointments(
+        request.state.tenant_id,
+        effective_start,
+        effective_end,
+        current_user.id,
+    )
 
 @router.post("/{id}/checkin", response_model=AppointmentRead)
 def check_in_appointment(

@@ -11,7 +11,9 @@ from reportlab.lib.units import inch
 from reportlab.pdfgen import canvas
 
 from app.models.billing import Invoice, InvoiceItem, Payment, InvoiceStatus
+from app.models.patient import Patient
 from app.schemas.billing import InvoiceCreate, PaymentCreate
+from app.services.email_service import email_service
 
 class BillingService:
     def __init__(self, session: Session):
@@ -204,6 +206,17 @@ class BillingService:
         self.session.add(inv)
         self.session.commit()
         self.session.refresh(inv)
+
+        patient = self.session.get(Patient, inv.patient_id)
+        if patient and patient.email:
+            email_service.send_invoice_due(
+                patient.email,
+                patient_name=f"{patient.first_name} {patient.last_name}".strip(),
+                invoice_number=inv.invoice_number,
+                due_date=inv.due_date.strftime("%Y-%m-%d") if inv.due_date else "a confirmer",
+                amount=f"{inv.balance_due:.2f}",
+            )
+
         return inv
 
     def void_invoice(self, tenant_id: UUID, invoice_id: UUID) -> Invoice:
@@ -219,3 +232,14 @@ class BillingService:
     def get_payments(self, tenant_id: UUID, invoice_id: UUID) -> List[Payment]:
         inv = self.get_invoice(tenant_id, invoice_id)
         return inv.payments
+
+    def list_payments(self, tenant_id: UUID, patient_id: Optional[UUID] = None, limit: int = 50) -> List[Payment]:
+        stmt = (
+            select(Payment)
+            .join(Invoice, Payment.invoice_id == Invoice.id)
+            .where(Invoice.tenant_id == tenant_id)
+        )
+        if patient_id:
+            stmt = stmt.where(Invoice.patient_id == patient_id)
+        stmt = stmt.order_by(Payment.recorded_at.desc()).limit(limit)
+        return self.session.exec(stmt).all()

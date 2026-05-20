@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, List
 from uuid import UUID, uuid4
 from sqlmodel import SQLModel, Field, Relationship
@@ -44,3 +44,11 @@ class Appointment(SQLModel, table=True):
     # Relationships can be defined if we import related models, strictly kept minimal to avoid circular imports?
     # Spec says: "Relationships: Vers Patient, SysUser (Doctor), et Encounter"
     # I won't add them here to avoid import cycles unless needed. Service layer handles joins.
+
+    @property
+    def start_time(self) -> datetime:
+        return self.scheduled_at
+
+    @property
+    def end_time(self) -> datetime:
+        return self.scheduled_at + timedelta(minutes=self.duration_minutes)

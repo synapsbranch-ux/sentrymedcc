@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, Path
 from sqlmodel import Session
 from uuid import UUID
-from typing import List
+from typing import List, Optional
 from starlette.requests import Request
 
 from app.api.deps import get_db, get_current_user
@@ -94,3 +94,15 @@ def get_payments(
 ):
     service = BillingService(session)
     return service.get_payments(request.state.tenant_id, id)
+
+@router.get("/payments", response_model=List[PaymentRead])
+def list_all_payments(
+    request: Request,
+    patient_id: Optional[UUID] = None,
+    limit: int = 50,
+    current_user: SysUser = Depends(PermissionGuard(required_permissions=["billing:invoices:list"])),
+    session: Session = Depends(get_db)
+):
+    """List all recent payments across all invoices for this tenant."""
+    service = BillingService(session)
+    return service.list_payments(request.state.tenant_id, patient_id, limit)

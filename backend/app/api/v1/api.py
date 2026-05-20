@@ -47,3 +47,6 @@ api_router.include_router(documents.router, prefix="/documents", tags=["document
 from app.api.v1.endpoints import claims
 api_router.include_router(claims.router, prefix="/claims", tags=["claims"])
 
+from app.api.v1.endpoints import agent
+api_router.include_router(agent.router, prefix="/agent", tags=["agent"])
+
